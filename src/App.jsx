@@ -160,7 +160,7 @@ const PROJECTS = [
     stack: ["XGBoost", "Random Forest", "Prognostics", "scikit-learn", "N-CMAPSS"],
     category: "Industrial AI",
     metric: "RMSE 10.02 vs 9.97 published",
-    // github: "https://github.com/ravivkrahul/NASA-NCMAPSS-Turbofan-RUL-prediction",  // repo not public yet; uncomment once pushed
+    github: "https://github.com/ravivkrahul/NASA-NCMAPSS-Turbofan-RUL-prediction",
     details: {
       scope: "Predict remaining useful life (RUL, in flights) for turbofan engines in NASA's N-CMAPSS simulated run-to-failure dataset (about 29 GB). Flight conditions mask wear: in one engine, turbine temperature T48 swung 480 °R within a flight while wear added only about 40 °R. NASA's own split was used: 54 training engines (4,089 flights) and 36 test engines (2,736 flights), across 8 subsets.",
       sections: [
