@@ -106,29 +106,120 @@ const PROJECTS = [
     github: "https://github.com/ravivkrahul/turtlebot4-perception-pipeline",
     videoUrl: "https://www.linkedin.com/feed/update/urn:li:activity:7466973004321779713/",
   },
-  // ENME691 HW3 (+ HW2 and HW4 in the details)
+  // Industrial AI course, final project (team)
   {
-    title: "Shaft Health Assessment: Self-Supervised LeJEPA + SVM",
-    blurb: "Classifies rotor-bearing vibration records as Healthy, Unbalance L1, or Unbalance L2. A 1D-CNN encoder pre-trained with LeJEPA on unlabeled 1 s windows feeds a single SVM that labels all 30 test files correctly across 3 seeds. A notch test showed why it works: remove the 1X shaft component and accuracy falls to chance. Without labels, the encoder rediscovered the physical signature of unbalance.",
-    stack: ["PyTorch", "LeJEPA", "1D-CNN", "SVM", "Vibration Analysis"],
+    title: "Plasma Etcher Health Assessment: PCA Residual Monitoring",
+    blurb: "Flags faulty wafer runs on three LAM 9600 metal etchers while training only on healthy runs. Each etcher is normalised against its own healthy baseline, one shared PCA model is fit on all 75 baseline runs, and the reconstruction error (Q statistic) is the health index. My pipeline, the team's Method 4, classified all 48 test wafers correctly, 21 faulty and 27 healthy, with no false alarms.",
+    stack: ["PCA", "Q Statistic / SPE", "Fault Detection", "Python", "Semiconductor"],
     category: "Industrial AI",
     featured: true,
-    metric: "30/30 test · 3 seeds",
+    metric: "48/48 test wafers",
+    github: "https://github.com/ravivkrahul/Semiconductor-Etching-Tool-Health-Assessment-Using-Machine-Learning",
     details: {
-      scope: "ENME691 Industrial AI, Homework 03. Assess shaft health on a rotor-bearing testbed from vibration data: 60 training records (20 per class) and 30 test records, 38,400 samples each.",
+      scope: "Team final project for the Industrial AI course (with You Jung Jun, Arinze, and Merrick). Decide whether each wafer run on three LAM 9600 TCP metal etchers is healthy or faulty, training only on healthy runs. Data: the Texas Instruments etch dataset (Wise et al. 1999), 75 healthy baseline runs (25 per etcher) and 48 test wafers (27 healthy, 21 with induced faults in TCP or RF power, pressure, Cl2 or BCl3 flow, or He chuck pressure).",
       sections: [
-        { h: "Method", b: "Each 15 s record is cut into 1 s windows with 50% overlap, giving 1,740 unlabeled training windows. A 1D-CNN encoder (4 conv blocks to 128-d) is pre-trained with LeJEPA for 100 epochs: 0.95 prediction loss so crops of one window agree, plus 0.05 SIGReg pushing embeddings toward an isotropic Gaussian to prevent collapse. The frozen encoder is averaged over 29 windows per file, reduced to 6-D with PCA, and fed to a one-against-one LIBSVM SVM with C = 100." },
-        { h: "Results", b: "LeJEPA features reach 100% with RBF, linear, and sigmoid kernels (98.9% polynomial), mean over 3 seeds. The same encoder with random weights gets 71 to 74%, so the gain comes from pre-training. Hand-crafted top-6 Fisher features reach 96.7%. A linear SVM is 100% in every seed, and only 7 to 9 of the 60 training files end up as support vectors." },
-        { h: "What the encoder learned", b: "First-layer filters moved to low frequencies, and the encoder is most sensitive at 20 to 24 Hz, centred on 1X (21.07 Hz). The random encoder peaks at 400 to 800 Hz. Notching out 1X drops accuracy to 33% (chance) and every faulty file is called Healthy. Removing 2X gives 93 to 100%, and removing 3X or the 484 Hz peak changes nothing. PC1 tracks 1X energy (r = 0.92 to 0.94)." },
-        { h: "Drift and ensembles", b: "Five Level 2 test files drift to lower 1X and more energy above 300 Hz. Hand-crafted features misclassify them; LeJEPA does not. Bagging, AdaBoost, Arc-x4, and MAdaBoost ensembles never beat the single SVM, which matches Wang et al.: a perfect, linearly separable single model has nothing left to improve." },
-        { h: "The series around it", b: "HW2 found the shaft actually runs at 21.07 Hz, not the nominal 20 Hz, and a one-feature logistic regression on 1X amplitude separated the classes with 100% leave-one-out accuracy. HW4 used the same data for SOM and SOM-MQE: three CV-selected order-domain features gave 100% with SOM-MQE, where the plain SOM classifier got 83% because it could not extrapolate to the drifting Level 2 files." },
-        { h: "Limitations", b: "Only 30 test files, so one error is 3.3%, and no separate validation set. The sampling rate is assumed. LeJEPA was adapted from images to 1-D signals, and relying on 1X means anything that masks 1X would mislead the classifier." },
+        { h: "Why it is hard", b: "The three etchers run at different operating levels, the baseline drifts from run to run, there are only 25 healthy runs per etcher against many correlated sensor features, and the smallest induced faults look like normal variation." },
+        { h: "My part", b: "I reviewed the diffusion-map kNN paper, wrote the semiconductor background, and ran the exploratory data analysis and feature extraction. I then built the final pipeline (the report's Method 4), the code package and repo, the final presentation, and wrote the Method 4 sections of the report." },
+        { h: "Features", b: "Two near-zero sensors were dropped (19 to 17). Mean, standard deviation, max, range, and slope over etch steps 4 and 5 give 170 features; 6 are constant in the baseline, leaving 164. Each etcher is z-scored with its own healthy baseline, with z = 0 wherever the baseline standard deviation is zero." },
+        { h: "Model and threshold", b: "One common PCA on all 75 baseline runs keeps 90% of the variance in 41 components. The health index is the squared reconstruction error (Q statistic, Jackson & Mudholkar 1979). The alarm threshold is the maximum leave-one-out baseline index, 168.8. Test labels were used only for scoring." },
+        { h: "Results", b: "48/48 correct: precision, recall, and F1 all 1.000. The highest healthy wafer scored 162.6 and the lowest faulty wafer 173.9. Earlier versions with a standard-deviation floor and mean-based thresholds reached 0.979 accuracy and 0.977 F1." },
+        { h: "The fix that mattered", b: "With a standard-deviation floor, the floor became the divisor whenever a sensor was constant in the baseline. One healthy run read 1 W above a constant 136 W reference, giving z of about -23 and a health index of 521. Dropping the floor brought it to 113, cleared every baseline outlier, and allowed the baseline maximum to serve as the threshold. Removing the redundant minimum statistic had already cleared 3 of the 4 outliers." },
+        { h: "Limitations", b: "The margin is thin, about 7%, and the threshold rests on a single baseline run. The design was finalised after seeing earlier test results, so 48/48 is optimistic. The model detects faults but does not diagnose them, and being static it would need retraining as the baseline drifts." },
       ],
-      stack: "PyTorch · LeJEPA / SIGReg · 1D-CNN · PCA · LIBSVM · Fisher feature ranking · SOM / SOM-MQE · Python",
+      stack: "Python · NumPy · SciPy · pandas · Matplotlib · PCA / Q statistic · LaTeX · Git",
     },
   },
 
-  // CMSC818V HW1
+  // Industrial AI course, Homework 3
+  {
+    title: "Rotor Shaft Health Assessment: Self-Supervised LeJEPA + SVM",
+    blurb: "Classifies rotor-shaft vibration records as Healthy, Unbalance L1, or Unbalance L2. A 1D-CNN encoder pre-trained with LeJEPA on unlabeled 1 s windows feeds an SVM that labels all 30 test files correctly across 3 seeds. A notch test showed why: remove only the 1X shaft component and accuracy falls to chance. Without labels, the encoder rediscovered the physical signature of unbalance; the same network with random weights reaches only 71 to 74%.",
+    stack: ["PyTorch", "LeJEPA", "1D-CNN", "SVM", "Vibration Analysis"],
+    category: "Industrial AI",
+    featured: true,
+    metric: "30/30 test · 1X notch → 33%",
+    github: "https://github.com/ravivkrahul/Rotor-Shaft-Health-Assessment-Self-Supervised-LeJEPA-and-SVM",
+    details: {
+      scope: "Industrial AI course, Homework 3. Classify rotor-shaft health from a single 2560 Hz acceleration channel: 60 training records (20 per class) and 30 test records (10 per class), 15 s each. The test data were never used for pre-training, scaling, PCA, or SVM fitting.",
+      sections: [
+        { h: "Self-supervised pre-training", b: "Each record is cut into 1 s windows with 50% overlap, giving 1,740 unlabeled training windows. Each window yields 2 global (0.75 s) and 4 local (0.25 s) crops with added noise. The loss is 0.95 JEPA prediction (every view pulled toward the mean global embedding) plus 0.05 SIGReg, an Epps-Pulley test pushing embeddings toward an isotropic Gaussian. Encoder: 4 Conv1d-BatchNorm-GELU blocks (32/64/128/128 channels) to a 128-d embedding. AdamW with a one-cycle schedule, 100 epochs, 3 seeds, about 6 minutes per seed on a laptop CPU." },
+        { h: "Classifier", b: "The frozen encoder's window embeddings are averaged per record, reduced to 6-D with PCA, and fed to a one-against-one SVM (C = 100) with RBF, linear, polynomial, and sigmoid kernels, using the settings from Wang et al. 2009. The final label is a majority vote over the 3 seeds." },
+        { h: "Results", b: "LeJEPA features reach 100% with RBF, linear, and sigmoid kernels and 98.9% polynomial. Hand-crafted top-6 features reach 93.3 to 96.7%, a hybrid of both 96.7 to 98.9%, and the random-weight encoder 71.1 to 74.4%. A window-level SVM gets 100% of files and 99.2 to 99.5% of individual windows. Even an SVM on PC1 and PC2 alone separates all three classes." },
+        { h: "What the encoder learned", b: "11.3 of 32 first-layer filters peak below 100 Hz, against 2.3 for the random encoder. The encoder is most sensitive to tones at 20 to 24 Hz, centred on 1X (21.07 Hz); the random encoder peaks at 400 to 800 Hz. PC1 explains 47% of the variance and tracks 1X amplitude (r = 0.92)." },
+        { h: "Causal notch test", b: "Removing 1X from the test signals drops accuracy to 33.3%, chance, for both RBF and linear. Removing 2X gives 96.7 to 97.8%, and removing 3X or the largest spectral peak (484 Hz) changes nothing. The decision depends on 1X, the physical sign of unbalance." },
+        { h: "Limitations", b: "90 records from one rig and one session, one fault type at two severities, and a 30-file test set where one error is 3.3 points. Only 3 seeds, SVM settings taken from the literature rather than tuned, and no test on other speeds, loads, or machines. Because the model leans on 1X, a simple 1X feature comes close." },
+      ],
+      stack: "Python · PyTorch · LeJEPA / SIGReg · 1D-CNN · PCA · scikit-learn (LIBSVM) · NumPy · SciPy · Streamlit",
+    },
+  },
+
+  // NASA N-CMAPSS RUL
+  {
+    title: "Turbofan Remaining Useful Life Prediction on NASA N-CMAPSS",
+    blurb: "Predicts how many flights a turbofan engine has left from its flight conditions and sensor readings. I reproduced the random forest and XGBoost models from Cohen, Huan and Ni (2023), matching their published test RMSE (10.02 vs 9.97 flights for XGBoost), then tested them against a sensor-free rule based only on engine age. That test showed both models lean mostly on flight number rather than sensor evidence of wear, which pointed to condition-corrected residual features as the next step.",
+    stack: ["XGBoost", "Random Forest", "Prognostics", "scikit-learn", "N-CMAPSS"],
+    category: "Industrial AI",
+    metric: "RMSE 10.02 vs 9.97 published",
+    // github: "https://github.com/ravivkrahul/NASA-NCMAPSS-Turbofan-RUL-prediction",  // repo not public yet; uncomment once pushed
+    details: {
+      scope: "Predict remaining useful life (RUL, in flights) for turbofan engines in NASA's N-CMAPSS simulated run-to-failure dataset (about 29 GB). Flight conditions mask wear: in one engine, turbine temperature T48 swung 480 °R within a flight while wear added only about 40 °R. NASA's own split was used: 54 training engines (4,089 flights) and 36 test engines (2,736 flights), across 8 subsets.",
+      sections: [
+        { h: "Method", b: "Each flight becomes 129 inputs: seven statistics (mean, standard deviation, min, max, three quartiles) for each of 4 flight conditions and 14 sensors, plus duration, flight number, and flight class. Random forest and XGBoost (100 trees each) predict RUL, health state, and five component-failure flags together. Results are averaged over four seeds, with 95% intervals from 5,000 resamples of the test engines." },
+        { h: "Reproduction", b: "Test RMSE over four seeds: random forest 10.29 ± 0.11 against 10.30 ± 0.07 published, and XGBoost 10.02 ± 0.13 against 9.97 ± 0.05." },
+        { h: "Against an age-only rule", b: "A rule with no sensors at all (mean life of training engines in the same flight class minus flights flown) scores RMSE 11.17. The models reach 10.17 and 9.88, but the 95% intervals for that gain both include zero, and both models do worse than the rule on healthy flights. Removing flight number pushes RMSE to about 14.4 to 14.9, while flight number and class alone give 11.0." },
+        { h: "Where the wear signal is", b: "Raw flight statistics mostly reflect flight conditions. A per-sensor gradient-boosted model of healthy readings, trained on 400,000 samples, gives a residual (measured minus expected) that tracks wear far better: within-engine rank correlation with RUL rises from 0.36 to 0.83 for T48, 0.40 to 0.85 for T50, and 0.08 to 0.63 for fuel flow. Feeding these residuals to the models is the proposed next step, not yet tested." },
+        { h: "Limitations", b: "Neither model is clearly better than the age-only rule, and the gap between them is not statistically clear. The main comparison uses one seed. The data is simulated with no visible sensor noise, almost every test flight profile also appears in training, and both models over-estimate RUL on average, the costlier direction." },
+      ],
+      stack: "Python · NumPy · pandas · SciPy · scikit-learn · XGBoost · h5py · Matplotlib · LaTeX",
+    },
+  },
+
+  // Industrial AI course, milling chatter
+  {
+    title: "Milling Chatter Prediction: Sample Partitioning vs Physics-Informed KNN",
+    blurb: "Predicts which spindle speeds and cut depths make a milling cut chatter. The standard stability formula ignores process damping and wrongly rejects many stable cuts. I compared two published fixes by Schmitz, sample partitioning and a physics-informed KNN, each given only 15 simulated test cuts, on 226 cuts from the Digital Machining Database. Partitioning raised G-mean from 58.8% to 67.3% by re-tuning the formula's inputs; the KNN corrected the map itself and won at low speed, where partitioning could not help.",
+    stack: ["Chatter Stability", "Sample Partitioning", "KNN", "Python", "Machining"],
+    category: "Industrial AI",
+    metric: "G-mean 67.3% vs 58.8% formula",
+    github: "https://github.com/ravivkrahul/Milling-Chatter-Identification-in-Digital-Machining-using-ML",
+    details: {
+      scope: "Industrial AI course project. Chatter is self-excited vibration that spoils surface finish and can damage the tool, part, or spindle. Data: Tony Schmitz's Digital Machining Database (155 datasets, 41,941 simulated cuts, about 168 GB). The exploratory analysis covered the full database; the models were scored on Dataset 25 (226 cuts: 41 chatter, 185 stable).",
+      sections: [
+        { h: "Baseline and labels", b: "The baseline is the zero-order Altintas-Budak stability formula. A cut is labelled chatter when more than 1% of its spectral energy falls away from the tooth-passing harmonics. Across the database, 45.5% of labelled cuts chatter and 26.3% sit within -20/+25% of the stability boundary." },
+        { h: "Sample partitioning", b: "10,000 samples of the five model inputs (natural frequency, stiffness, damping ratio, and two cutting coefficients), drawn uniformly over 0.9 to 1.3 times nominal. Each test cut removes the samples whose stability maps disagree with it. Based on Schmitz, ASPE 2024." },
+        { h: "Physics-informed KNN", b: "A k = 5 classifier starts from a 50 rpm by 0.25 mm grid labelled by the formula. Test cuts follow a stair-step search from 2,000 rpm and 1 mm (1 mm deeper if stable, 500 rpm lower if chatter), and each result relabels the grid before retraining. Based on Schmitz, Journal of Manufacturing Processes 2024; the depth step was changed from 0.5 to 1 mm to suit this dataset." },
+        { h: "Results", b: "On 226 cuts, G-mean was 71.3% for the KNN, 67.3% for partitioning, and 58.8% for the formula. All three catch nearly every chatter cut (97.6 to 100% chatter recall), but stable recall is only 34.6% for the formula, 46.5% for partitioning, and 50.8% for the KNN. Below 2,000 rpm the KNN scores 63.9% against 11.5% for the other two; above 2,000 rpm partitioning leads with 72.1%." },
+        { h: "Why they differ", b: "Partitioning can only re-tune the formula's inputs, so it explained the extra stability with a stiffness 28% too high and a cutting coefficient 9% too low. That helped at high speed but not at low speed, where process damping dominates. The KNN corrects the map directly, so it fixed the low-speed region it probed and left the rest unchanged." },
+        { h: "Limitations", b: "Simulated cuts only, from a single machine setup. The KNN's 15 test points are also among the scored cuts, so its score is optimistic. Both models still reject about half the stable cuts and score below an always-stable guess on accuracy. Partitioning ran once, with no uncertainty estimate." },
+      ],
+      stack: "Python · NumPy · SciPy · pandas · scikit-learn · Matplotlib · LaTeX",
+    },
+  },
+
+  // ML for Physical Sensing & Perception course, final project (team)
+  {
+    title: "Road User Classification from Motion Under Low Light",
+    blurb: "Tests whether classifying road users from 3D motion holds up better than pixels as light drops. On 897 Argoverse 2 test tracks with simulated darkness down to 1/2048 of daylight, a motion expert and a camera expert are fused on log-probabilities. Fusion beats both at all six light levels: 87.4% at the darkest level against 80.9% for the camera model and 80.6% for motion alone. Motion vetoes the camera's dark-scene mistakes, cutting cars labelled 'animal' from 20 to 2.",
+    stack: ["Argoverse 2", "Sensor Fusion", "ResNet-18", "Gradient Boosting", "Low-Light Simulation"],
+    category: "Perception & Vision",
+    featured: true,
+    metric: "87.4% vs 80.9% at 1/2048 light",
+    details: {
+      scope: "Team final project for the Machine Learning for Physical Sensing & Perception course, with Raymond Chen. Autonomous vehicles classify road users mainly from appearance, which degrades at night through motion blur and sensor noise. Question: does classifying from 3D motion degrade more gracefully, and does fusing the two beat both? Data: 362 Argoverse 2 sensor scenes (about 120 GB), 7,550 moving tracks and 27,328 camera crops across six road-user groups.",
+      sections: [
+        { h: "My part", b: "I built the main pipeline: scene selection and download, the low-light camera model, the motion and appearance experts, and the fusion. I presented the first half of the talk, wrote the report apart from the camera-only 3D section, and packaged the code. Raymond built the camera-only 3D pipeline (YOLO11m, ByteTrack, and a 3D box head) and wrote that section." },
+        { h: "Low-light camera model", b: "Six light levels from daylight to 11 stops darker. Auto-exposure and gain are capped at 16x each, applied in linear light, with Poisson shot noise, Gaussian read noise, and motion blur that grows with exposure time. Based on Foi et al. 2008, Brooks et al. 2019, and Chen et al. 2018." },
+        { h: "Motion expert", b: "Ego motion is removed by moving each 3D box into the world frame. Every 3 s window yields 21 features: speed, longitudinal and lateral acceleration, jerk, turn rate, curvature, heading versus travel direction, gait-band energy, and time stopped. Box size is deliberately excluded. A class-balanced gradient-boosting model scores each window and the scores are averaged per track." },
+        { h: "Appearance expert and fusion", b: "3D boxes are projected into the best front camera and cropped, dropping crops under 32 px or more than 40% hidden. A frozen ResNet-18 plus a small MLP classifies each crop, trained either on daylight only or on all six light levels. Fusion weights the camera log-probability at 0.7 and motion at 0.3, chosen by grid search on a held-out tune split." },
+        { h: "Results", b: "Accuracy from daylight to the darkest level: fusion 94.0% to 87.4%; camera trained on all levels 93.1% to 80.9%; camera trained on daylight only 95.0% to 52.8%; motion alone a flat 80.6%. Macro-F1 at the darkest level rises from 0.46 to 0.62 with fusion, and two-wheeler F1 from 0.33 to 0.54. Fusion fixed 67 camera errors and broke 9. With simulated tracker noise, motion alone drops to 75.6%." },
+        { h: "Camera-only tracks fail first", b: "Raymond's camera-only pipeline showed why the tracks should come from LiDAR: in the dark, detection and track continuity collapse before classification does. Only 5.5% of objects were tracked for 3 s at the darkest level, against 48.4% in daylight." },
+        { h: "Limitations", b: "Darkness is simulated by uniform dimming, with no headlights, street lights, or glare, and is not validated on real night images. The main results use the dataset's annotated tracks rather than a trained LiDAR tracker. Rare classes have tiny test sets (6 animals, 3 pedestrians with devices), and the CPU-only setup kept the ResNet frozen." },
+      ],
+      stack: "Python · scikit-learn (HistGradientBoosting) · ResNet-18 · Argoverse 2 / av2 API · Ultralytics YOLO · ByteTrack · LaTeX",
+    },
+  },
+
+  // ML for Physical Sensing, HW1
   {
     title: "HexBot Tracking & Trajectory Prediction",
     blurb: "Tracks a vibratory micro-robot in a 1x1 ft arena from 30 fps video and predicts where it will be one second later. A homography rectifies the floor to centimetres, HSV segmentation finds the body, and its longest extent gives heading, with position error under 0.5 cm on held-out clips. An LSTM predicted 1 s ahead at 6.22 cm mean error against 10.81 cm for constant velocity. For two robots, colour failed on the dark shell, so tracking switched to dense optical flow with a Kalman filter and Hungarian assignment.",
@@ -138,7 +229,7 @@ const PROJECTS = [
     // github: "",   // add if Bug_direction_predictor has a public remote
   },
 
-  // CMSC818V paper presentation
+  // ML for Physical Sensing, paper presentation
   {
     title: "Paper Review: TransFusion (CVPR 2022)",
     blurb: "Critical review and team presentation of Bai et al.'s LiDAR-camera fusion detector. It fuses on object queries after LiDAR proposals instead of hard point-to-pixel association. Where it falls short: recall stays LiDAR-bound, the robustness tests are synthetic, and fusion runs about 2.3x slower than the LiDAR-only model (265.9 vs 114.9 ms). A toy PyTorch head (query init, spatially modulated cross-attention, Hungarian matching) was used to explain the mechanism.",
